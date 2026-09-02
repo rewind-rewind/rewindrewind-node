@@ -21,6 +21,8 @@
 import { parseStackTrace, type StackFrame } from "./stacktrace.js";
 import { post, type TransportResult } from "./transport.js";
 
+export { browserPreloadStub, browserSnippet } from "./browser.js";
+export type { BrowserSnippetOptions } from "./browser.js";
 export { parseStackTrace, isInApp } from "./stacktrace.js";
 export type { StackFrame } from "./stacktrace.js";
 export type { TransportResult } from "./transport.js";

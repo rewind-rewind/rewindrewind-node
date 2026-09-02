@@ -151,12 +151,54 @@ It parses V8 stack traces and marks runtime built-ins, `node_modules`, native
 frames, and anonymous frames as non-application code. RewindRewind uses the
 first `in_app: true` frame as the issue culprit, falling back to the last frame.
 
+## Browser errors
+
+Server-side capture covers the request. To also report what fails in the
+visitor's browser, render the install snippet into your layout:
+
+```tsx
+import { browserSnippet } from "@rewindrewind/node";
+
+<script
+  dangerouslySetInnerHTML={{
+    __html: browserSnippet({
+      key: env.REWINDREWIND_PROJECT_KEY,
+      environment: "production",
+      init: { trackVisits: true },
+    }),
+  }}
+/>;
+```
+
+Put it in `<head>`, as early as possible. The snippet's temporary error hooks
+only cover what has not already thrown.
+
+The return value is already escaped for an inline `<script>`, so it needs no
+further processing. `browserPreloadStub(origin)` returns the stub alone, for
+callers that write their own `init()`.
+
+### Why the snippet ships here
+
+The hosted browser SDK installs in two parts: an ES5 pre-load stub, then
+`init()`. The stub is not scaffolding. `rewind.js` is fetched `async`, so the
+stub owns the temporary `error`, `unhandledrejection` and `window.onerror`
+hooks that cover the window between page parse and the bundle landing — where
+import-map failures, boot-time syntax errors on older engines and framework
+boot errors happen.
+
+Copied into a layout by hand, that snippet goes stale silently: an old stub
+keeps reporting steady-state errors, so nothing looks broken, while every error
+thrown early is dropped. Rendering it from this package makes the stub a
+versioned dependency, so Dependabot carries future fixes into every app.
+
 ## API
 
 - `new RewindClient(config)` provides `captureException`, `captureEvent`,
   `install`, `close`, `flush`, and `platform`.
 - `init(config)` creates the default client used by `captureException`,
   `captureEvent`, `flush`, and `getClient`.
+- `browserSnippet(options)` and `browserPreloadStub(origin)` render the browser
+  install snippet for a server-rendered layout.
 - `parseStackTrace`, `isInApp`, and transport result types are also exported.
 
 ## Development
