@@ -211,3 +211,25 @@ bin/test
 ## License
 
 MIT
+
+## Process feedback
+
+Create a server-side client with the account admin key and the project ID. Keep the public ingestion key for telemetry.
+
+```js
+import { FeedbackClient } from "@rewindrewind/node";
+
+const feedback = new FeedbackClient({
+  adminKey: process.env.REWINDREWIND_API_KEY,
+  projectId: process.env.REWINDREWIND_PROJECT_ID,
+  environment: "production",
+});
+const identity = { output_kind: "sprite_sheet", output_id: job.id, identity_id: user.id };
+const receipt = await feedback.submitFeedback({
+  ...identity, rating: "positive", provenance: { output_produced_at: job.completedAt },
+  expected_revision: 0, idempotency_key: job.id + ":" + user.id + ":1",
+});
+const current = await feedback.currentFeedback(identity);
+```
+
+Wait for the receipt before confirming a save. After a transport error, retry the same payload with the same idempotency key. Use `output_id:identity_id:revision` for each intended change. On a revision conflict, read the current answer before amending.

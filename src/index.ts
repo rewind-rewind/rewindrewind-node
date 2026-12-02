@@ -268,6 +268,12 @@ export class RewindClient {
   /**
    * Report a product/analytics event. `type` is required.
    */
+  /** Link an existing CRM lead. Pass identityId on later per-request captures. */
+  identify(input: { email: string; identityId: string; orgId?: string }): Promise<TransportResult> {
+    if (this.disabled) return Promise.resolve({ ok: false, status: 0, error: "disabled" });
+    return this.send("/v1/identify", input);
+  }
+
   captureEvent(
     type: string,
     properties: Record<string, unknown> = {},
@@ -463,6 +469,11 @@ export function captureException(
   return defaultClient.captureException(error, options);
 }
 
+export function identify(input: { email: string; identityId: string; orgId?: string }): Promise<TransportResult> {
+  if (!defaultClient) return Promise.resolve(NOT_INITIALIZED);
+  return defaultClient.identify(input);
+}
+
 export function captureEvent(
   type: string,
   properties?: Record<string, unknown>,
@@ -601,3 +612,4 @@ function safeStringify(value: unknown): string {
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
+export * from "./feedback.js";

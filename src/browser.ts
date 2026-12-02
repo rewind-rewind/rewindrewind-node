@@ -34,6 +34,7 @@ const QUEUED_METHODS = [
   "captureEvent",
   "captureMessage",
   "addBreadcrumb",
+  "identify",
   "setIdentity",
   "setTags",
   "setContext",
