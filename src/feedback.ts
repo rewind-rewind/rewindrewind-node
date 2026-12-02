@@ -98,9 +98,12 @@ export class FeedbackClient {
         method: body === undefined ? "GET" : "POST",
         headers: { Authorization: `Bearer ${this.options.adminKey}`, "Content-Type": "application/json" },
         body,
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(this.options.timeoutMs ?? 5000),
       });
+      if (response.status >= 300 && response.status < 400) {
+        throw new FeedbackError("Feedback endpoint returned a redirect.", "http_error", response.status);
+      }
       const data = await response.json() as T & { error?: { message?: string; code?: string }; current_revision?: number };
       if (!response.ok) {
         throw new FeedbackError(data?.error?.message ?? `HTTP ${response.status}`, data?.error?.code ?? "http_error", response.status, data?.current_revision);
