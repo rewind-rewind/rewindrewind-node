@@ -36,17 +36,25 @@ export interface FeedbackAnswer extends FeedbackIdentity {
   submitted_at?: string | number;
 }
 
-export interface CurrentFeedback {
-  feedback: (FeedbackIdentity & {
-    id: string;
-    rating: "positive" | "negative";
-    revision: number;
-    explanation: string | null;
-    review: { state: "received" | "acknowledged"; acknowledged_at: string | null };
-  }) | null;
+export interface RespondentFeedback extends Omit<FeedbackIdentity, "target_key"> {
+  id: string;
+  target_key: string | null;
+  rating: "positive" | "negative";
+  revision: number;
+  explanation: string | null;
+  tags: string[];
+  correction: Record<string, unknown> | null;
+  submitted_at: string;
+  updated_at: string;
+  review: { state: "received" | "acknowledged"; acknowledged_at: string | null };
 }
 
-export interface FeedbackReceipt extends CurrentFeedback {
+export interface CurrentFeedback {
+  feedback: RespondentFeedback | null;
+}
+
+export interface FeedbackReceipt {
+  feedback: RespondentFeedback;
   created: boolean;
   revision: number;
   replayed: boolean;
