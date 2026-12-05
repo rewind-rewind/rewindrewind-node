@@ -82,6 +82,8 @@ that option cautiously because Node.js may be in an undefined state.
 | `environment` | `string` | Required | Nonempty; values longer than 64 characters are truncated |
 | `endpoint` | `string` | `REWINDREWIND_ENDPOINT`, then production | HTTPS required except for localhost |
 | `release` | `string` | `REWINDREWIND_RELEASE` | Optional release or Git SHA |
+| `agentId` | `string` | `REWINDREWIND_AGENT_ID` | Name of an agent reporting its own work, sent as `agent_id` on events and exceptions. Leave unset for app telemetry |
+| `agentRunId` | `string` | `REWINDREWIND_AGENT_RUN_ID` | Optional run or session of that agent, sent as `agent_run_id` only when `agentId` is set |
 | `timeoutMs` | `number` | `2000` | Per-request `AbortController` timeout |
 | `identity` | `{ id?, email?, ... }` | Not set | Default exception identity; ID also becomes the default event `identity_id` |
 | `tags` | `Record<string, unknown>` | Not set | Default exception tags |

@@ -78,6 +78,8 @@ export interface RewindConfig {
   endpoint?: string;
   /** Release identifier (version / git sha). */
   release?: string;
+  agentId?: string;
+  agentRunId?: string;
   /** Per-request timeout in ms, enforced via AbortController. Default 2000. */
   timeoutMs?: number;
   /** Default identity attached to every exception. */
@@ -162,6 +164,8 @@ export class RewindClient {
   private readonly endpoint: string;
   private readonly environment: string;
   private readonly release?: string;
+  private readonly agentId?: string;
+  private readonly agentRunId?: string;
   private readonly timeoutMs: number;
   private readonly defaultIdentity?: RewindIdentity;
   private readonly defaultTags?: Record<string, unknown>;
@@ -212,6 +216,10 @@ export class RewindClient {
       console.warn(`[rewindrewind] disabled (captures are no-ops): ${reasons.join("; ")}`);
     }
     this.release = config.release ?? readEnv("REWINDREWIND_RELEASE");
+    this.agentId = (config.agentId ?? readEnv("REWINDREWIND_AGENT_ID"))?.trim() || undefined;
+    this.agentRunId = this.agentId
+      ? (config.agentRunId ?? readEnv("REWINDREWIND_AGENT_RUN_ID"))?.trim() || undefined
+      : undefined;
     this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.defaultIdentity = config.identity;
     this.defaultTags = config.tags;
@@ -241,6 +249,8 @@ export class RewindClient {
         timestamp: Date.now(),
         environment: this.environment,
         release: this.release,
+        agent_id: this.agentId,
+        agent_run_id: this.agentRunId,
         platform: PLATFORM,
         level: options.level ?? "error",
         message: options.message ?? normalized.message,
@@ -289,6 +299,8 @@ export class RewindClient {
         type,
         environment: this.environment,
         release: this.release,
+        agent_id: this.agentId,
+        agent_run_id: this.agentRunId,
         identity_id: options.identityId ?? this.defaultIdentity?.id,
         anonymous_id: options.anonymousId,
         source: options.source ?? PLATFORM,
