@@ -85,6 +85,8 @@ that option cautiously because Node.js may be in an undefined state.
 | `agentId` | `string` | `REWINDREWIND_AGENT_ID` | Name of an agent reporting its own work, sent as `agent_id` on events and exceptions. Leave unset for app telemetry |
 | `agentRunId` | `string` | `REWINDREWIND_AGENT_RUN_ID` | Optional run or session of that agent, sent as `agent_run_id` only when `agentId` is set |
 | `timeoutMs` | `number` | `2000` | Per-request `AbortController` timeout |
+| `maxRetries` | `number` | `2` | Extra attempts after a timeout, network error, 429 or 5xx. Each capture carries an `event_id`, so a retry is stored once |
+| `retryBaseMs` | `number` | `250` | First retry backoff; doubles per attempt with jitter, capped at 2 s. A `Retry-After` header wins up to the same cap |
 | `identity` | `{ id?, email?, ... }` | Not set | Default exception identity; ID also becomes the default event `identity_id` |
 | `tags` | `Record<string, unknown>` | Not set | Default exception tags |
 | `extra` | `Record<string, unknown>` | Not set | Default exception context |

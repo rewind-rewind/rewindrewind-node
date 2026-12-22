@@ -29,6 +29,8 @@ export type { TransportResult } from "./transport.js";
 
 const DEFAULT_ENDPOINT = "https://rewindrewind.com";
 const DEFAULT_TIMEOUT_MS = 2000;
+const DEFAULT_MAX_RETRIES = 2;
+const DEFAULT_RETRY_BASE_MS = 250;
 const MAX_ENVIRONMENT_LENGTH = 64;
 
 /**
@@ -82,6 +84,13 @@ export interface RewindConfig {
   agentRunId?: string;
   /** Per-request timeout in ms, enforced via AbortController. Default 2000. */
   timeoutMs?: number;
+  /**
+   * Extra attempts after a timeout, network error, 429 or 5xx. Default 2. Each
+   * capture carries an `event_id`, so a retry is never stored twice.
+   */
+  maxRetries?: number;
+  /** First retry backoff in ms; doubles per attempt with jitter, capped at 2000. Default 250. */
+  retryBaseMs?: number;
   /** Default identity attached to every exception. */
   identity?: RewindIdentity;
   /** Default tags merged into every exception. */
@@ -167,6 +176,8 @@ export class RewindClient {
   private readonly agentId?: string;
   private readonly agentRunId?: string;
   private readonly timeoutMs: number;
+  private readonly maxRetries: number;
+  private readonly retryBaseMs: number;
   private readonly defaultIdentity?: RewindIdentity;
   private readonly defaultTags?: Record<string, unknown>;
   private readonly defaultExtra?: Record<string, unknown>;
@@ -221,6 +232,8 @@ export class RewindClient {
       ? (config.agentRunId ?? readEnv("REWINDREWIND_AGENT_RUN_ID"))?.trim() || undefined
       : undefined;
     this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.maxRetries = config.maxRetries ?? DEFAULT_MAX_RETRIES;
+    this.retryBaseMs = config.retryBaseMs ?? DEFAULT_RETRY_BASE_MS;
     this.defaultIdentity = config.identity;
     this.defaultTags = config.tags;
     this.defaultExtra = config.extra;
@@ -246,6 +259,7 @@ export class RewindClient {
     try {
       const normalized = normalizeError(error);
       const payload: Record<string, unknown> = {
+        event_id: newEventId(),
         timestamp: Date.now(),
         environment: this.environment,
         release: this.release,
@@ -296,6 +310,7 @@ export class RewindClient {
     if (this.disabled) return Promise.resolve({ ok: false, status: 0, error: "disabled" });
     try {
       const payload: Record<string, unknown> = {
+        event_id: newEventId(),
         type,
         environment: this.environment,
         release: this.release,
@@ -421,6 +436,8 @@ export class RewindClient {
       endpoint: this.endpoint,
       apiKey: this.projectKey,
       timeoutMs: this.timeoutMs,
+      maxRetries: this.maxRetries,
+      retryBaseMs: this.retryBaseMs,
       debug: this.debug,
     });
     this.pending.add(promise);
@@ -619,6 +636,17 @@ function safeStringify(value: unknown): string {
   } catch {
     return String(value);
   }
+}
+
+/** Node 18 exposes Web Crypto as a global only behind a flag. */
+function newEventId(): string {
+  const webCrypto = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (typeof webCrypto?.randomUUID === "function") return webCrypto.randomUUID();
+  const nibbles = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16));
+  nibbles[12] = 4;
+  nibbles[16] = ((nibbles[16] ?? 0) & 3) | 8;
+  const hex = nibbles.map((nibble) => nibble.toString(16)).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function errorMessage(err: unknown): string {

@@ -1,6 +1,6 @@
 {
   "name": "@rewindrewind/node",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "RewindRewind server-side SDK for Node and Bun — capture exceptions and events with zero runtime dependencies.",
   "type": "module",
   "main": "./dist/index.js",
